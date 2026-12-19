@@ -4,6 +4,8 @@ Yahboom ROSMASTER R2 + Jetson Orin Nano Super 8GB (ROS 2 Humble)
 
 라이다 SLAM으로 방 지도를 만들고, 웨이포인트를 순찰하다가 등록되지 않은 사람의 얼굴을 인식하면 iPad 웹 대시보드에 알람을 띄웁니다.
 
+> 📌 진행 현황·다음 작업: [`docs/PROGRESS.md`](docs/PROGRESS.md) · 전체 계획: [`docs/PLAN.md`](docs/PLAN.md)
+
 ## 구조
 ```
 ros2_ws/src/
