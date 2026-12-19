@@ -11,11 +11,13 @@ setup(
         ('share/' + package_name, ['package.xml']),
     ],
     install_requires=['setuptools'],
+    tests_require=['pytest'],
     zip_safe=True,
     description='Person detection (YOLO TensorRT) and face recognition (SCRFD + ArcFace)',
     license='MIT',
     entry_points={
-        # 노드는 해당 Phase에서 추가: 'node_name = security_vision.module:main'
-        'console_scripts': [],
+        'console_scripts': [
+            'vision_node = security_vision.vision_node:main',
+        ],
     },
 )

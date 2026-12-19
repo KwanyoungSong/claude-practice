@@ -1,0 +1,36 @@
+# security_vision 노드 파라미터 (사람 감지 + 얼굴 인식)
+security_vision:
+  ros__parameters:
+    # --- 입력 ---
+    image_topic: /camera/color/image_raw   # TODO(실측): Phase 0 에서 확인한 카메라 토픽. /compressed 로 끝나면 압축 이미지로 구독
+    process_fps: 5.0                       # 초당 처리 프레임. Jetson 부하가 크면 3.0
+
+    # --- 모델 ---
+    yolo_model: ~/.patrol/models/yolov8n.engine   # TensorRT 엔진 (docs/phase4_vision.md §2). .pt 도 동작하지만 느림
+    yolo_imgsz: 640
+    person_conf: 0.5
+    face_model: buffalo_s                  # InsightFace 모델 팩 (~/.insightface/models/ 에 자동 다운로드)
+    face_det_size: 640
+    face_det_thresh: 0.5
+
+    # --- 판정 (docs/phase4_vision.md §5 로 실제 환경에서 조정) ---
+    match_threshold: 0.45                  # TODO(실측): 이상이면 등록자
+    unknown_threshold: 0.30                # 미만이면 미등록자, 사이 값은 판정 보류
+    min_face_px: 40                        # 이보다 작은 얼굴은 판정 안 함 (약 2~3m 이내만 판정)
+
+    # --- 투표·쿨다운 ---
+    vote_window: 5                         # 최근 N 프레임
+    vote_min: 3                            # UNKNOWN/REGISTERED 확정 표 수
+    no_face_min_votes: 5
+    vote_max_age_sec: 3.0
+    registered_grace_sec: 15.0             # 등록자 확인 직후 NO_FACE 무시
+    cooldown_unknown_sec: 20.0             # 미등록자 계속 보이면 20초마다 재이벤트 (순찰 관찰 연장)
+    cooldown_no_face_sec: 30.0
+    cooldown_registered_sec: 300.0
+
+    # --- 저장 (저장소 밖, Git 에 올리지 않음) ---
+    face_db_dir: ~/.patrol/faces_db
+    snapshot_dir: ~/.patrol/snapshots
+    snapshot_retention_days: 7.0           # 이보다 오래된 스냅샷 자동 삭제 (0 = 삭제 안 함)
+    jpeg_quality: 70                       # 대시보드 스트림 화질
+    enabled: true

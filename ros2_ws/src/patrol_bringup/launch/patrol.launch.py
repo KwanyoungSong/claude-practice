@@ -5,6 +5,7 @@
     ros2 launch patrol_bringup patrol.launch.py
     ros2 launch patrol_bringup patrol.launch.py autostart:=true use_foxglove:=true
     ros2 launch patrol_bringup patrol.launch.py nav:=false    # Nav2 를 따로 띄운 경우
+    ros2 launch patrol_bringup patrol.launch.py vision:=true  # 얼굴 인식까지 (Phase 4)
 
 순찰 시작/정지:
     ros2 service call /patrol/start std_srvs/srv/Trigger
@@ -38,7 +39,14 @@ def generate_launch_description():
         DeclareLaunchArgument('patrol_params', default_value=os.path.join(cfg, 'patrol_params.yaml')),
         DeclareLaunchArgument('autostart', default_value='false',
                               description='Nav2 준비되면 바로 순찰 시작'),
+        DeclareLaunchArgument('vision', default_value='false',
+                              description='사람 감지 + 얼굴 인식(security_vision)도 실행 (Phase 4 설치 후 true)'),
     ]
+
+    vision = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(pkg, 'launch', 'vision.launch.py')),
+        condition=IfCondition(LaunchConfiguration('vision')),
+    )
 
     navigation = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(pkg, 'launch', 'navigation.launch.py')),
@@ -64,4 +72,4 @@ def generate_launch_description():
         ],
     )
 
-    return LaunchDescription(args + [navigation, patrol])
+    return LaunchDescription(args + [navigation, patrol, vision])

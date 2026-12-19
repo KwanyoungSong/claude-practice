@@ -16,7 +16,7 @@ ros2_ws/src/
   security_msgs/       SecurityEvent.msg
 scripts/phase0_check.sh   Jetson 하드웨어·ROS 환경 점검
 docs/phase0_checklist.md  Phase 0 체크리스트
-tools/                    얼굴 등록 도구 (Phase 4)
+tools/                    지점 기록·Nav2 테스트·얼굴 등록 도구
 ```
 
 ## 진행 단계
@@ -24,7 +24,7 @@ tools/                    얼굴 등록 도구 (Phase 4)
 - [ ] Phase 1 SLAM 지도 작성 (slam_toolbox) → `docs/phase1_mapping.md`
 - [ ] Phase 2 Nav2 자율주행 (Hybrid-A* + Regulated Pure Pursuit) → `docs/phase2_navigation.md`
 - [ ] Phase 3 웨이포인트 순찰 → `docs/phase3_patrol.md`
-- [ ] Phase 4 사람 감지 + 얼굴 인식
+- [ ] Phase 4 사람 감지 + 얼굴 인식 → `docs/phase4_vision.md`
 - [ ] Phase 5 iPad 웹 대시보드
 - [ ] Phase 6 통합·자동 시작
 
