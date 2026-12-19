@@ -18,6 +18,8 @@
     <div id="conn" class="pill off" title="서버 연결">● 연결 중…</div>
     <div id="stateBadge" class="pill state-IDLE">IDLE</div>
     <div id="battery" class="pill">🔋 –</div>
+    <div id="guardBadge" class="pill warn hidden">📱 앱 조작 중</div>
+    <div id="sysInfo" class="pill hidden"></div>
     <div class="spacer"></div>
     <button id="soundBtn" class="btn small warn">🔔 알람 소리 켜기</button>
     <div id="clock" class="clock">--:--:--</div>
@@ -59,6 +61,10 @@
           <button class="btn primary" data-patrol="start">▶ 순찰 시작</button>
           <button class="btn danger" data-patrol="stop">■ 정지</button>
           <button class="btn" data-patrol="return_home">⌂ 복귀</button>
+        </div>
+        <div class="btn-row">
+          <button id="pauseBtn" class="btn" data-patrol="pause">⏸ 일시정지</button>
+          <button id="estopBtn" class="btn estop">⛔ 비상정지</button>
         </div>
         <div class="btn-row">
           <button id="visionBtn" class="btn ghost" data-vision="disable">👁 인식 끄기</button>

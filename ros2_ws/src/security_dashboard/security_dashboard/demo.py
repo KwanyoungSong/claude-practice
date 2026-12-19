@@ -69,6 +69,10 @@ class DemoRobot:
         self.follow_up = None
         self.person = None          # 화면에 그릴 가짜 사람 (label, 만료 시각)
         self.last_event = None
+        self.estop_on = False
+        self.app_until = 0.0        # 가짜 '앱 조작' 종료 시각
+        self.app_demo = 0.0         # --app-demo: 이 시각에 가짜 앱 조작 시작
+        self.paused_from = None
         self.lock = threading.Lock()
 
     # ---------------------------------------------------------------- bridge 인터페이스
@@ -87,8 +91,37 @@ class DemoRobot:
                     return False, '이미 정지 상태'
                 self._set('IDLE', 'stopped')
                 return True, '순찰 정지'
+            if action == 'pause':
+                if self.state in ('IDLE', 'PAUSED'):
+                    return False, f'일시정지할 수 없는 상태 ({self.state})'
+                self.paused_from = self.state
+                self._set('PAUSED', 'paused')
+                return True, '순찰 일시정지'
+            if action == 'resume':
+                if self.state != 'PAUSED':
+                    return False, '일시정지 상태가 아님'
+                self._set('RETURNING' if self.paused_from == 'RETURNING' else 'NAVIGATING',
+                          f'resume:{WAYPOINTS[self.index]["name"]}')
+                return True, '순찰 재개'
             self._set('RETURNING', 'return_home')
             return True, 'start 으로 복귀'
+
+    def estop(self, on):
+        self.estop_on = bool(on)
+        if on:
+            self.patrol('pause')
+        return True, '비상정지' if on else '비상정지 해제 (순찰은 재개 버튼으로)'
+
+    def simulate_app(self, seconds=15):
+        """가짜 Yahboom 앱 조작: guard 가 감지 → 일시정지 → 조작 끝나고 10초 뒤 재개."""
+        self.app_until = time.time() + seconds
+        self.patrol('pause')
+
+    def guard_status(self):
+        now = time.time()
+        override = now < self.app_until + 10
+        return {'forwarding': not (override or self.estop_on), 'override': override,
+                'estop': self.estop_on, 'foreign_count': 0, 'last_foreign_age': None, 'nav_age': 0.0}
 
     def vision(self, action):
         if action == 'reload':
@@ -131,9 +164,13 @@ class DemoRobot:
                 self._set('NAVIGATING', f'next:{WAYPOINTS[self.index]["name"]}')
             elif self.state == 'INVESTIGATING' and now >= self.until:
                 self._set('NAVIGATING', f'resume:{WAYPOINTS[self.index]["name"]}')
+            elif (self.state == 'PAUSED' and self.app_until and now >= self.app_until + 10
+                  and not self.estop_on):
+                self.app_until = 0.0
+                self._set('NAVIGATING', f'resume:{WAYPOINTS[self.index]["name"]}')
             self.voltage = max(10.8, self.voltage - 0.00002)
 
-        if self.state != 'IDLE' and self.vision_enabled:
+        if self.state not in ('IDLE', 'PAUSED') and self.vision_enabled:
             if self.follow_up and now >= self.follow_up:
                 self.follow_up = None
                 self._event(1)
@@ -216,8 +253,16 @@ def run_sim(robot, hub, stop):
         if Image is not None and robot.vision_enabled and now - t_frame >= 0.2:
             hub.set_frame(robot.render_frame())
             t_frame = now
+        if robot.app_demo and now >= robot.app_demo:
+            robot.app_demo = 0
+            robot.simulate_app()
         if now - t_slow > 1:
             t_slow = now
+            hub.publish('guard', robot.guard_status())
+            load = 35 + 15 * math.sin(now / 20)
+            hub.publish('system', {'cpu_pct': round(load, 1), 'mem_pct': 61.5, 'swap_pct': 3.0,
+                                   'temp_max': round(48 + load / 5, 1), 'disk_free_gb': 42.0,
+                                   'warnings': [], 't': now})
             hub.publish('vision', {'enabled': robot.vision_enabled, 'fps': 5.0 if robot.vision_enabled else 0.0,
                                    'latency_ms': 85, 'last_label': 'NONE', 'faces_in_view': 0,
                                    'registered_users': ['song'], 'image_topic': '(demo)'})
@@ -240,6 +285,8 @@ def main():
     ap.add_argument('--password', default='')
     ap.add_argument('--event-interval', type=float, default=40.0, help='가짜 감지 이벤트 평균 간격(초)')
     ap.add_argument('--autostart', action='store_true', help='바로 순찰 시작')
+    ap.add_argument('--app-demo', type=float, default=0, metavar='SEC',
+                    help='SEC 초 뒤 가짜 Yahboom 앱 조작 (일시정지→자동 재개 확인용)')
     ap.add_argument('--first-event', default='unknown', choices=['unknown', 'no_face', 'registered', 'random'],
                     help='순찰 시작 8초 후 첫 가짜 이벤트 종류')
     a = ap.parse_args()
@@ -249,6 +296,7 @@ def main():
     snap_dir = work / 'snapshots'
     hub, store = Hub(), EventStore(':memory:', window_sec=60)
     robot = DemoRobot(hub, store, snap_dir, a.event_interval, a.first_event)
+    robot.app_demo = time.time() + a.app_demo if a.app_demo > 0 else 0
     hub.set_map(encode_png(make_map()), map_meta(W, H, RES, ORIGIN[0], ORIGIN[1], 1))
     hub.publish('waypoints', WAYPOINTS)
     if a.autostart:

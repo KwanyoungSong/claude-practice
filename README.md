@@ -14,7 +14,7 @@ ros2_ws/src/
   security_vision/     사람 감지 + 얼굴 인식
   security_dashboard/  iPad용 웹 대시보드
   security_msgs/       SecurityEvent.msg
-scripts/phase0_check.sh   Jetson 하드웨어·ROS 환경 점검
+scripts/                  점검·지도 저장·실행·자동 시작·상태 점검 스크립트
 docs/phase0_checklist.md  Phase 0 체크리스트
 tools/                    지점 기록·Nav2 테스트·얼굴 등록 도구
 ```
@@ -26,11 +26,15 @@ tools/                    지점 기록·Nav2 테스트·얼굴 등록 도구
 - [ ] Phase 3 웨이포인트 순찰 → `docs/phase3_patrol.md`
 - [ ] Phase 4 사람 감지 + 얼굴 인식 → `docs/phase4_vision.md`
 - [ ] Phase 5 iPad 웹 대시보드 → `docs/phase5_dashboard.md` (데모: `python3 -m security_dashboard.demo`)
-- [ ] Phase 6 통합·자동 시작
+- [ ] Phase 6 통합·자동 시작 → `docs/phase6_integration.md`
 
-## 빌드 (Jetson)
+## 빌드·실행 (Jetson)
 ```bash
 cd ros2_ws
 colcon build --symlink-install
 source install/setup.bash
+ros2 launch patrol_bringup security_patrol.launch.py   # 전체 실행
+bash ../scripts/health_check.sh                       # 점검
+bash ../scripts/install_service.sh                    # 부팅 시 자동 시작
 ```
+iPad: `http://<jetson-ip>:8080`

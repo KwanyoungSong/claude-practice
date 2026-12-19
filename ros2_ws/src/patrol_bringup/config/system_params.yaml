@@ -1,0 +1,20 @@
+# Phase 6 통합 노드 파라미터 (cmd_vel_guard, system_monitor)
+cmd_vel_guard:
+  ros__parameters:
+    nav_topic: /cmd_vel_nav2       # Nav2 출력 (navigation.launch.py cmd_vel_out)
+    out_topic: /cmd_vel            # TODO(실측): Yahboom 드라이버가 구독하는 토픽
+    resume_after_sec: 10.0         # Yahboom 앱 조작이 멈춘 뒤 이 시간 후 순찰 자동 재개
+    auto_resume: true
+    ignore_zero_foreign: true      # TODO(실측): 앱이 가만히 있을 때 0 을 계속 보내면 true 필수
+    nav_timeout_sec: 0.5           # Nav2 명령이 끊기면 정지 명령 1회
+    echo_window_sec: 1.0
+
+system_monitor:
+  ros__parameters:
+    period_sec: 2.0
+    temp_warn_c: 80.0              # Orin Nano 는 약 95°C 부터 성능 제한
+    mem_warn_pct: 90.0
+    disk_warn_gb: 5.0
+    disk_path: "~"
+    bag_dir: ~/.patrol/bags
+    bag_retention_days: 3.0        # 오래된 rosbag 자동 삭제

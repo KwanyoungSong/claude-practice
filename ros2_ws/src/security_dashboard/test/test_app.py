@@ -26,6 +26,10 @@ class FakeBridge:
         self.calls.append(('vision', action))
         return action != 'reload', 'done'
 
+    def estop(self, on):
+        self.calls.append(('estop', on))
+        return True, 'estop'
+
 
 @pytest.fixture
 def env(tmp_path):
@@ -69,7 +73,11 @@ def test_controls_call_bridge(env):
     assert c.post('/api/vision/disable').json()['ok'] is True
     assert c.post('/api/patrol/explode').status_code == 400
     assert c.post('/api/vision/explode').status_code == 400
-    assert env['bridge'].calls == [('patrol', 'start'), ('vision', 'disable')]
+    assert c.post('/api/patrol/pause').json()['ok'] and c.post('/api/patrol/resume').json()['ok']
+    assert c.post('/api/estop/on').json()['ok'] and c.post('/api/estop/off').json()['ok']
+    assert c.post('/api/estop/maybe').status_code == 400
+    assert env['bridge'].calls == [('patrol', 'start'), ('vision', 'disable'), ('patrol', 'pause'),
+                                   ('patrol', 'resume'), ('estop', True), ('estop', False)]
 
 
 def test_incident_ack(env):

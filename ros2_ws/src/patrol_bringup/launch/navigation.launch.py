@@ -6,17 +6,18 @@
     ros2 launch patrol_bringup navigation.launch.py
     ros2 launch patrol_bringup navigation.launch.py map:=/path/to/home.yaml base_frame:=base_link
     ros2 launch patrol_bringup navigation.launch.py use_foxglove:=true
+    ros2 launch patrol_bringup navigation.launch.py cmd_vel_out:=/cmd_vel_nav2   # Phase 6: cmd_vel_guard 경유
 """
 import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import (AnyLaunchDescriptionSource,
                                                PythonLaunchDescriptionSource)
 from launch.substitutions import LaunchConfiguration
-from launch_ros.actions import Node
+from launch_ros.actions import Node, SetRemap
 from nav2_common.launch import RewrittenYaml
 
 
@@ -42,6 +43,10 @@ def generate_launch_description():
         DeclareLaunchArgument('use_rviz', default_value='false'),
         DeclareLaunchArgument('use_foxglove', default_value='false',
                               description='foxglove_bridge 실행 (ws://<jetson-ip>:8765)'),
+        DeclareLaunchArgument('cmd_vel_out', default_value='/cmd_vel',
+                              description='Nav2 최종 속도 명령 토픽. Phase 6 에서는 /cmd_vel_nav2 (cmd_vel_guard 가 /cmd_vel 로 중계)'),
+        DeclareLaunchArgument('use_composition', default_value='False',
+                              description='True: 메모리 절약. 단 cmd_vel_out 리맵이 적용되는지 반드시 확인 (docs/phase6_integration.md)'),
     ]
 
     # 기준 프레임과 Ackermann 행동 트리 경로를 파라미터 파일에 일괄 반영
@@ -56,17 +61,22 @@ def generate_launch_description():
         convert_types=True,
     )
 
-    nav2 = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(nav2_bringup, 'launch', 'bringup_launch.py')),
-        launch_arguments={
-            'map': map_yaml,
-            'params_file': configured_params,
-            'use_sim_time': use_sim_time,
-            'slam': 'False',
-            'autostart': 'True',
-            'use_composition': 'True',   # 노드를 한 프로세스로 묶어 Jetson 메모리 절약
-        }.items(),
-    )
+    # Humble Nav2: controller/behavior → cmd_vel_nav → velocity_smoother → cmd_vel_smoothed(→ cmd_vel).
+    # 런치 전역 리맵은 노드 자체 리맵보다 먼저 적용되므로 velocity_smoother 출력을 cmd_vel_out 으로 보낸다.
+    nav2 = GroupAction([
+        SetRemap(src='cmd_vel_smoothed', dst=LaunchConfiguration('cmd_vel_out')),
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(os.path.join(nav2_bringup, 'launch', 'bringup_launch.py')),
+            launch_arguments={
+                'map': map_yaml,
+                'params_file': configured_params,
+                'use_sim_time': use_sim_time,
+                'slam': 'False',
+                'autostart': 'True',
+                'use_composition': LaunchConfiguration('use_composition'),
+            }.items(),
+        ),
+    ])
 
     rviz = Node(
         package='rviz2',

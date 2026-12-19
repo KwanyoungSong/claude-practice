@@ -18,6 +18,8 @@ setup(
     entry_points={
         'console_scripts': [
             'patrol_manager = patrol_manager.patrol_node:main',
+            'cmd_vel_guard = patrol_manager.cmd_vel_guard:main',
+            'system_monitor = patrol_manager.system_monitor:main',
         ],
     },
 )

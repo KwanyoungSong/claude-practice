@@ -1,6 +1,6 @@
 # 진행 현황 / 작업 인계 노트
 
-> 마지막 갱신: 2026-12-19 · 기준 커밋: `9edc681` (main)
+> 마지막 갱신: 2026-12-19 · 기준 커밋: `c9061d6` (main) + Phase 6 작업 · **Phase 0~6 코드 작성 완료, 로봇 검증 단계**
 > 전체 계획: [`docs/PLAN.md`](PLAN.md) · 다음 작업을 시작할 때 이 문서부터 읽는다.
 
 ## 1. 한눈에 보기
@@ -9,12 +9,12 @@
 | 0 | 기반 점검 | ✅ 작성 | ⬜ 미실행 | [phase0_checklist.md](phase0_checklist.md) |
 | 1 | SLAM 지도 작성 | ✅ 작성 | ⬜ 미실행 (지도 없음) | [phase1_mapping.md](phase1_mapping.md) |
 | 2 | Nav2 자율주행 | ✅ 작성 (실측값 임시) | ⬜ 미실행 | [phase2_navigation.md](phase2_navigation.md) |
-| 3 | 웨이포인트 순찰 | ✅ 작성 (상태머신 단위 테스트 16개 통과) | ⬜ 미실행 | [phase3_patrol.md](phase3_patrol.md) |
+| 3 | 웨이포인트 순찰 | ✅ 작성 (상태머신 테스트 통과, Phase 6 에서 PAUSED 추가) | ⬜ 미실행 | [phase3_patrol.md](phase3_patrol.md) |
 | 4 | 사람 감지 + 얼굴 인식 | ✅ 작성 (판정·DB 단위 테스트 22개 통과) | ⬜ 미실행 (라이브러리 설치 필요) | [phase4_vision.md](phase4_vision.md) |
 | 5 | iPad 웹 대시보드 | ✅ 작성 (테스트 21개 통과, **데모 모드로 브라우저 동작 확인**) | ⬜ 미실행 (로봇 연동) | [phase5_dashboard.md](phase5_dashboard.md) |
-| 6 | 통합·자동 시작 | ⬜ | ⬜ | — |
+| 6 | 통합·자동 시작 | ✅ 작성 (cmd_vel_guard·system_monitor 테스트 통과, 데모로 일시정지·비상정지 화면 확인) | ⬜ 미실행 | [phase6_integration.md](phase6_integration.md) |
 
-**중요:** 지금까지 작성한 파일은 개발 PC(Mac, ROS 없음)에서 문법 검사만 통과했다 (Phase 3 상태머신, Phase 4 판정·얼굴 DB, Phase 5 웹 앱은 pytest 로 로직까지 검증. Phase 5 화면은 데모 모드 + 헤드리스 Chrome 으로 실제 렌더링·SSE·MJPEG·알람 팝업 확인). Jetson 에서 `colcon build` 와 실제 실행은 아직 한 번도 하지 않았다.
+**중요:** 지금까지 작성한 파일은 개발 PC(Mac, ROS 없음)에서 문법 검사만 통과했다 (Phase 3 상태머신, Phase 4 판정·얼굴 DB, Phase 5 웹 앱은 pytest 로 로직까지 검증. Phase 5 화면은 데모 모드 + 헤드리스 Chrome 으로 실제 렌더링·SSE·MJPEG·알람 팝업 확인). Jetson 에서 `colcon build` 와 실제 실행은 아직 한 번도 하지 않았다. Mac 테스트 합계: patrol_manager 35 · security_vision 22 · security_dashboard 21 = **78개 통과**.
 
 ## 2. 확정된 결정사항
 | 항목 | 결정 | 영향 |
@@ -25,7 +25,10 @@
 | 대시보드 기술 | **Starlette + SSE** (계획서는 FastAPI + WebSocket) | 설치 최소화, Safari 자동 재연결. 명령은 POST |
 | 알람 묶기 | 같은 종류 감지가 2분 이내로 이어지면 사건 1건, 새 사건만 팝업·사이렌 | `dashboard_params.yaml` → `incident_window_sec` |
 | 대시보드 비밀번호 | `~/.patrol/dashboard_password` 파일 (설정 파일에 쓰지 않음) | 비어 있으면 로그인 없음 |
-| 수동 조작 | **Yahboom 공식 iOS 앱** | 앱과 Nav2 의 `/cmd_vel` 충돌 → Phase 6 에서 `twist_mux` |
+| 수동 조작 | **Yahboom 공식 iOS 앱** | 앱과 Nav2 의 `/cmd_vel` 충돌 → Phase 6 `cmd_vel_guard` |
+| 충돌 처리 방식 | twist_mux 대신 **cmd_vel_guard** (계획서와 다름): Nav2 → `/cmd_vel_nav2` → 가드 → `/cmd_vel`, 외부 명령 감지 시 순찰 일시정지·10초 후 재개 | 앱 토픽을 몰라도 동작. 리맵 확인은 `health_check.sh` |
+| 비상정지 | 대시보드 ⛔ → 가드가 즉시 정지·중계 중단. 해제해도 자동 재개 안 함 | |
+| 자동 시작 | systemd `security-patrol` + `~/.patrol/patrol.env` | `scripts/install_service.sh` |
 | 인식 방식 | **얼굴 인식** (YOLO 사람 감지 → SCRFD 얼굴 → ArcFace 비교), 전부 Jetson 로컬 | 얼굴 DB·스냅샷은 `~/.patrol/` (저장소 밖) |
 | 인식 노드 구조 | 감지+인식을 **한 노드**(`security_vision`)로 통합 (계획서는 2개) | 프레임 중복 전달 없음, 메모리 절약 |
 | 미등록자 쿨다운 | 20초 (계획서 60초) | 미등록자가 계속 보이면 순찰 관찰이 이어지도록. 알람 묶기는 Phase 5 |
@@ -47,7 +50,11 @@ Phase 0 점검 전이라 아래는 **가정값**이다. 실측·점검 후 고�
 | 최소 회전반경 | 0.45 m | `nav2_params.yaml` → `minimum_turning_radius` |
 | 차체 외곽 | 0.34 × 0.24 m (중심 원점) | `nav2_params.yaml` → 두 costmap `footprint` |
 | 안전 최대 속도 | 0.30 m/s (추종 0.25) | `velocity_smoother.max_velocity`, `desired_linear_vel` |
-| Yahboom 도커 사용 여부 | 미확인 | Phase 0 |
+| Yahboom 도커 사용 여부 | 미확인 | Phase 0 → 도커면 `patrol.env` 의 `DOCKER_CONTAINER` |
+| Yahboom 드라이버·카메라 launch 이름 | 미확인 | `patrol.env` 의 `ROBOT_LAUNCH`/`CAMERA_LAUNCH` (`패키지/파일`) |
+| 드라이버 cmd_vel 토픽 | `/cmd_vel` | `system_params.yaml` → `cmd_vel_guard.out_topic` |
+| 앱이 평소 0 을 계속 보내는지 | 미확인 (기본: 0 무시) | `system_params.yaml` → `ignore_zero_foreign` (`phase6_integration.md` §2) |
+| Nav2 출력 리맵 동작 | 미확인 | `scripts/health_check.sh` [4] |
 | iPad 접속 | 같은 Wi-Fi `http://<jetson-ip>:8080`, 외부는 Tailscale | `phase5_dashboard.md` §4·§6 |
 | GitHub 저장소 공개 여부 | 미확인 | 공개면 `maps/` 를 `.gitignore` 에 추가 (집 구조 정보) |
 
@@ -61,8 +68,12 @@ docs/phase2_navigation.md        Phase 2 Nav2 가이드 + 튜닝 표
 docs/phase3_patrol.md            Phase 3 순찰 가이드
 docs/phase4_vision.md            Phase 4 설치·등록·임계값 조정·테스트
 docs/phase5_dashboard.md         Phase 5 화면·데모·설치·iPad 설정·API
+docs/phase6_integration.md       Phase 6 전체 구성·cmd_vel 가드·자동 시작·점검·최종 시나리오
 scripts/phase0_check.sh          Jetson 환경·센서·TF 자동 점검 → phase0_report_*.txt
 scripts/save_map.sh              지도 저장 (pgm/yaml + posegraph, 기존 지도 백업)
+scripts/run_patrol.sh            전체 시스템 실행 (systemd 가 호출, ~/.patrol/patrol.env 읽음)
+scripts/install_service.sh       systemd 서비스 설치/제거 (--dry-run, --uninstall)
+scripts/health_check.sh          실행 중 전체 점검 (노드·센서·cmd_vel 배선·서비스·대시보드)
 tools/nav_goal_test.py           목표 반복 이동 성공률 테스트 → nav_test_*.csv
 tools/record_waypoint.py         로봇 현재 위치(/amcl_pose)를 웨이포인트로 기록
 tools/enroll_faces.py            얼굴 촬영(capture)·등록(build)·목록(list)·삭제(remove)
@@ -73,19 +84,23 @@ ros2_ws/src/
     launch/patrol.launch.py        navigation + patrol_manager (+ vision:=true)
     launch/vision.launch.py        security_vision 단독
     launch/dashboard.launch.py     security_dashboard 단독 (patrol.launch.py 에서는 기본 실행)
+    launch/security_patrol.launch.py  ★ 전체 (드라이버·카메라 include, guard, monitor, rosbag)
     config/slam_toolbox_mapping.yaml
     config/nav2_params.yaml        SmacPlannerHybrid + RPP, Spin 없음
     config/waypoints.yaml          순찰 지점·dwell·loop·retries·schedule (현재 start 1개뿐)
     config/patrol_params.yaml      배터리 토픽·저전압·보안 이벤트 대응 시간
     config/vision_params.yaml      카메라 토픽·모델·임계값·투표·쿨다운·저장 경로
     config/dashboard_params.yaml   포트·DB·알람 묶기 시간·보관 기간
+    config/system_params.yaml      cmd_vel_guard·system_monitor
     behavior_trees/navigate_ackermann.xml
   security_msgs/                 SecurityEvent.msg (REGISTERED/UNKNOWN/NO_FACE)
   patrol_manager/                (ament_python) 순찰 노드
-    state_machine.py               ROS 무관 상태머신 (IDLE/NAVIGATING/DWELLING/INVESTIGATING/RETURNING)
+    state_machine.py               ROS 무관 상태머신 (IDLE/NAVIGATING/DWELLING/INVESTIGATING/RETURNING/PAUSED)
     patrol_node.py                 Nav2 NavigateToPose 액션 클라이언트, /patrol/* 서비스, /patrol/status JSON
     waypoints.py                   waypoints.yaml 로딩
-    test/test_state_machine.py     pytest (Mac 에서 실행 가능)
+    guard_logic.py / cmd_vel_guard.py   앱 조작 감지·중계·비상정지 (로직은 ROS 무관)
+    sysinfo.py / system_monitor.py      CPU·메모리·온도·디스크, rosbag 정리
+    test/                          pytest (Mac 에서 실행 가능)
   security_vision/               (ament_python) 사람 감지 + 얼굴 인식 노드
     decision.py                    프레임 판정 + 투표·쿨다운 (ROS/GPU 무관)
     face_db.py                     얼굴 임베딩 DB (numpy)
@@ -116,16 +131,18 @@ ros2_ws/src/
 6. 순찰 테스트: `patrol.launch.py` → `/patrol/start`, 배터리 토픽 확인 (`docs/phase3_patrol.md` §4·§5)
 7. 인식 준비: Python 라이브러리 설치·YOLO 엔진 변환 → 얼굴 등록 → 임계값 조정 (`docs/phase4_vision.md` §2~§6)
 8. 대시보드: (지금 바로 가능) Mac 에서 데모로 iPad 화면 확인 → Jetson 에 starlette·uvicorn 설치 → 비밀번호 파일 → iPad 홈 화면 추가 (`docs/phase5_dashboard.md`)
+9. 통합: `security_patrol.launch.py` → `scripts/health_check.sh` → 앱 동작 확인(§2) → `install_service.sh` → 최종 시나리오 12개 (`docs/phase6_integration.md` §7)
 
 ### Claude 에게 요청할 일
 - (2·3 결과 전달 시) 토픽·프레임·실측값을 설정 파일에 반영
 - (빌드/실행 오류 시) 로그를 붙여 넣고 수정 요청
-- Phase 6 통합: 전체 기동 launch, systemd 자동 시작, `twist_mux`(Yahboom 앱 우선), 로그·rosbag, 리소스 모니터링
-- (선택) 데모로 본 대시보드 화면 수정 요청
+- 로봇에서 나온 값·로그로 설정 반영과 오류 수정 (이제부터는 대부분 이 작업)
+- (선택) 대시보드 화면 수정, 확장 기능 (`phase6_integration.md` §8: Telegram 푸시, TTS 경고, 야간, 자동 충전, 일정)
 
 ## 6. 다음 세션 시작 방법
 Claude Code 에서 이 저장소를 열고 예를 들어:
-- "PROGRESS.md 보고 이어서 Phase 6 진행해줘"
+- "PROGRESS.md 보고 health_check 결과 붙여넣을게, 실패 항목 고쳐줘" + 출력
+- "Telegram 알림 추가해줘"
 - "phase0 결과 붙여넣을게, 설정에 반영해줘" + 보고서 내용
 - "실측값: 회전반경 0.5m, 길이 0.32 폭 0.22, 원점은 뒷바퀴 축" 
 
@@ -141,3 +158,4 @@ Claude Code 에서 이 저장소를 열고 예를 들어:
 | 2026-12-19 | `de51cec` | patrol_manager 상태머신·노드·테스트, patrol launch, 웨이포인트 기록 도구 |
 | 2026-12-19 | `cc3b81b` | security_vision 판정·얼굴 DB·모델·노드·테스트, vision launch, 얼굴 등록 도구 |
 | 2026-12-19 | `9edc681` | security_dashboard 웹 앱·SSE·MJPEG·알람 묶기·로그인·데모 모드·iPad UI·테스트, dashboard launch |
+| 2026-12-19 | (Phase 6 커밋) | cmd_vel_guard·system_monitor·PAUSED, security_patrol launch, systemd·health check 스크립트, 대시보드 일시정지·비상정지·시스템 표시 |

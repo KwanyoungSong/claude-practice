@@ -42,6 +42,8 @@ def generate_launch_description():
                               description='Nav2 준비되면 바로 순찰 시작'),
         DeclareLaunchArgument('vision', default_value='false',
                               description='사람 감지 + 얼굴 인식(security_vision)도 실행 (Phase 4 설치 후 true)'),
+        DeclareLaunchArgument('cmd_vel_out', default_value='/cmd_vel',
+                              description='Nav2 출력 토픽 (security_patrol.launch.py 는 /cmd_vel_nav2 로 설정)'),
         DeclareLaunchArgument('dashboard', default_value='true',
                               description='iPad 웹 대시보드(security_dashboard) 실행 → http://<jetson-ip>:8080'),
     ]
@@ -66,6 +68,7 @@ def generate_launch_description():
             'map': LaunchConfiguration('map'),
             'base_frame': LaunchConfiguration('base_frame'),
             'use_foxglove': LaunchConfiguration('use_foxglove'),
+            'cmd_vel_out': LaunchConfiguration('cmd_vel_out'),
         }.items(),
         condition=IfCondition(LaunchConfiguration('nav')),
     )

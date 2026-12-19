@@ -3,6 +3,7 @@
 bridge 인터페이스 (blocking 메서드, 스레드풀에서 호출됨):
     patrol(action)  -> (ok, message)   action: start | stop | return_home
     vision(action)  -> (ok, message)   action: enable | disable | reload
+    estop(on)       -> (ok, message)   비상정지 (cmd_vel_guard)
 
 경로
     GET  /                      대시보드 (iPad Safari)
@@ -11,7 +12,7 @@ bridge 인터페이스 (blocking 메서드, 스레드풀에서 호출됨):
     GET  /api/stream            SSE 실시간 푸시 (patrol, vision, pose, path, event, incident, heartbeat ...)
     GET  /stream.mjpg           카메라(박스 표시) MJPEG
     GET  /api/map.png           지도 이미지
-    POST /api/patrol/{action}, POST /api/vision/{action}
+    POST /api/patrol/{action}, POST /api/vision/{action}, POST /api/estop/{on|off}
     GET  /api/events, GET /api/incidents, POST /api/incidents/{id}/ack, POST /api/incidents/ack_all
     GET  /api/faces             등록 사용자 목록
     GET  /snapshots/{path}      스냅샷 이미지
@@ -38,7 +39,7 @@ from .mapimg import make_icon
 from .store import EventStore
 
 STATIC = Path(__file__).resolve().parent / 'static'
-PATROL_ACTIONS = {'start', 'stop', 'return_home'}
+PATROL_ACTIONS = {'start', 'stop', 'return_home', 'pause', 'resume'}
 VISION_ACTIONS = {'enable', 'disable', 'reload'}
 PUBLIC_PREFIXES = ('/login', '/static/', '/manifest.webmanifest', '/icon.png')
 
@@ -189,6 +190,13 @@ def create_app(hub: Hub, store: EventStore, bridge, auth: Auth,
         ok, msg = await run_in_threadpool(bridge.vision, action)
         return JSONResponse({'ok': ok, 'message': msg})
 
+    async def estop(request: Request):
+        state = request.path_params['state']
+        if state not in ('on', 'off'):
+            return JSONResponse({'ok': False, 'message': 'on 또는 off'}, status_code=400)
+        ok, msg = await run_in_threadpool(bridge.estop, state == 'on')
+        return JSONResponse({'ok': ok, 'message': msg})
+
     # ------------------------------------------------------------------ 이력
     async def api_events(request: Request):
         t = request.query_params.get('type')
@@ -241,6 +249,7 @@ def create_app(hub: Hub, store: EventStore, bridge, auth: Auth,
         Route('/api/map.png', map_png),
         Route('/api/patrol/{action}', patrol_action, methods=['POST']),
         Route('/api/vision/{action}', vision_action, methods=['POST']),
+        Route('/api/estop/{state}', estop, methods=['POST']),
         Route('/api/events', api_events),
         Route('/api/incidents', api_incidents),
         Route('/api/incidents/ack_all', ack_all, methods=['POST']),

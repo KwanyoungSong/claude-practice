@@ -5,6 +5,7 @@
     sub  <battery_topic>   std_msgs/Float32              (Yahboom 드라이버 전압, 기본 /voltage)
     pub  /patrol/status    std_msgs/String (JSON, transient_local) → Phase 5 대시보드
     srv  /patrol/start, /patrol/stop, /patrol/return_home   std_srvs/Trigger
+    srv  /patrol/pause, /patrol/resume                      std_srvs/Trigger (cmd_vel_guard 가 앱 조작 시 호출)
     act  navigate_to_pose  nav2_msgs/NavigateToPose (client)
 """
 import json
@@ -63,6 +64,8 @@ class PatrolNode(Node):
         self.create_service(Trigger, '/patrol/start', self._srv_start)
         self.create_service(Trigger, '/patrol/stop', self._srv(lambda: self.sm.stop()))
         self.create_service(Trigger, '/patrol/return_home', self._srv(lambda: self.sm.return_home()))
+        self.create_service(Trigger, '/patrol/pause', self._srv(lambda: self.sm.pause()))
+        self.create_service(Trigger, '/patrol/resume', self._srv(lambda: self.sm.resume()))
 
         if battery_topic:
             self.create_subscription(Float32, battery_topic, self._on_battery, 10)

@@ -1,8 +1,9 @@
 """ROS 2 ↔ 대시보드 허브 연결 노드.
 
 구독: /patrol/status, /security/vision_status, /security/event, /security/annotated/compressed,
-      /map, /plan, TF(map→base_frame, 실패 시 /amcl_pose)
-서비스 호출: /patrol/start|stop|return_home, /security/set_enabled, /security/reload_faces
+      /map, /plan, /system/status, /cmd_vel_guard/status, TF(map→base_frame, 실패 시 /amcl_pose)
+서비스 호출: /patrol/start|stop|return_home|pause|resume, /security/set_enabled, /security/reload_faces,
+            /cmd_vel_guard/estop
 """
 import json
 import math
@@ -56,6 +57,8 @@ class RosBridge(Node):
                              reliability=ReliabilityPolicy.RELIABLE)
         self.create_subscription(String, '/patrol/status', self._json_cb('patrol'), latched)
         self.create_subscription(String, '/security/vision_status', self._json_cb('vision'), latched)
+        self.create_subscription(String, '/system/status', self._json_cb('system'), latched)
+        self.create_subscription(String, '/cmd_vel_guard/status', self._json_cb('guard'), latched)
         self.create_subscription(CompressedImage, '/security/annotated/compressed',
                                  lambda m: hub.set_frame(bytes(m.data)), qos_profile_sensor_data)
         self.create_subscription(OccupancyGrid, '/map', self._on_map, map_qos)
@@ -70,6 +73,9 @@ class RosBridge(Node):
             'start': self.create_client(Trigger, '/patrol/start'),
             'stop': self.create_client(Trigger, '/patrol/stop'),
             'return_home': self.create_client(Trigger, '/patrol/return_home'),
+            'pause': self.create_client(Trigger, '/patrol/pause'),
+            'resume': self.create_client(Trigger, '/patrol/resume'),
+            'estop': self.create_client(SetBool, '/cmd_vel_guard/estop'),
             'reload': self.create_client(Trigger, '/security/reload_faces'),
             'set_enabled': self.create_client(SetBool, '/security/set_enabled'),
         }
@@ -166,6 +172,9 @@ class RosBridge(Node):
 
     def patrol(self, action):
         return self._call(action, Trigger.Request())
+
+    def estop(self, on):
+        return self._call('estop', SetBool.Request(data=bool(on)))
 
     def vision(self, action):
         if action == 'reload':

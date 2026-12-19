@@ -199,3 +199,44 @@ def test_load_config_errors(tmp_path):
     f.write_text('patrol:\n  waypoints:\n    - {x: 1}\n')
     with pytest.raises(ValueError):
         load_config(f)
+
+
+# ---------------------------------------------------------------- pause / resume (Phase 6)
+def test_pause_and_resume_same_waypoint():
+    sm = make_sm()
+    sm.start(0); sm.pop_commands()
+    arrive_and_dwell(sm, 1); sm.pop_commands()      # w1 로 이동 중
+    ok, _ = sm.pause('manual_override')
+    assert ok and sm.state == State.PAUSED and targets(sm.pop_commands()) == ['CANCEL']
+    sm.on_nav_result(False, 5)                       # 취소된 주행 결과 무시
+    sm.on_event(EventType.UNKNOWN, 6)                # 일시정지 중 이벤트 무시
+    assert sm.state == State.PAUSED and sm.reason == 'manual_override'
+    ok, _ = sm.resume()
+    assert ok and sm.state == State.NAVIGATING and targets(sm.pop_commands()) == ['w1']
+
+
+def test_pause_while_returning_resumes_return():
+    sm = make_sm(low_voltage=10.5, low_battery_hold_sec=0)
+    sm.start(0); sm.pop_commands()
+    sm.on_battery(10.0, 1); sm.tick(1); sm.pop_commands()
+    assert sm.state == State.RETURNING
+    sm.pause(); sm.pop_commands()
+    sm.resume()
+    assert sm.state == State.RETURNING and sm.reason == 'low_battery'
+    assert targets(sm.pop_commands()) == ['w0']
+
+
+def test_no_auto_return_while_paused():
+    sm = make_sm(low_voltage=10.5, low_battery_hold_sec=0)
+    sm.start(0); sm.pop_commands()
+    sm.pause(); sm.pop_commands()
+    sm.on_battery(10.0, 1); sm.tick(2)
+    assert sm.state == State.PAUSED and sm.pop_commands() == []
+
+
+def test_pause_resume_invalid_states():
+    sm = make_sm()
+    assert not sm.pause()[0] and not sm.resume()[0]
+    sm.start(0); sm.pause()
+    assert not sm.pause()[0]
+    assert sm.stop()[0] and sm.state == State.IDLE   # 일시정지 중 정지 가능

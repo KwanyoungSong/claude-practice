@@ -9,6 +9,7 @@
     마지막 지점 후: loop=true → 처음부터 반복 / loop=false → RETURNING(home) → IDLE
     배터리 저전압 지속 → RETURNING(home) → IDLE
     stop → IDLE (주행 취소), return_home → RETURNING
+    pause → PAUSED (주행 취소, Yahboom 앱 수동 조작 등) ──resume──► 멈췄던 지점(또는 복귀)부터 재개
 
 ROS 노드(patrol_node)는 pop_commands() 로 받은 명령을 Nav2 액션으로 실행하고,
 결과를 on_nav_result() 로 되돌려준다.
@@ -26,6 +27,7 @@ class State(str, Enum):
     DWELLING = 'DWELLING'
     INVESTIGATING = 'INVESTIGATING'
     RETURNING = 'RETURNING'
+    PAUSED = 'PAUSED'
 
 
 class EventType(int, Enum):  # security_msgs/SecurityEvent 의 type 값과 동일
@@ -73,6 +75,8 @@ class PatrolStateMachine:
         self._low_since: Optional[float] = None
         self._now = 0.0  # 마지막으로 본 시각 (배터리 판정용)
         self._last_round_start: Optional[float] = None
+        self._paused_from: Optional[State] = None
+        self._paused_reason = ''
         self._commands: List[Command] = []
 
     # ------------------------------------------------------------------ 외부 명령
@@ -103,6 +107,26 @@ class PatrolStateMachine:
         self._set(State.RETURNING, reason)
         self._emit(Navigate(self.cfg.home))
         return True, f'{self.cfg.home.name} 으로 복귀'
+
+    def pause(self, reason: str = 'paused') -> Tuple[bool, str]:
+        if self.state in (State.IDLE, State.PAUSED):
+            return False, f'일시정지할 수 없는 상태 ({self.state.value})'
+        self._emit(Cancel())
+        self._paused_from, self._paused_reason = self.state, self.reason
+        self._set(State.PAUSED, reason)
+        return True, '순찰 일시정지'
+
+    def resume(self) -> Tuple[bool, str]:
+        if self.state != State.PAUSED:
+            return False, f'일시정지 상태가 아님 ({self.state.value})'
+        if self._paused_from == State.RETURNING:
+            self._set(State.RETURNING, self._paused_reason)   # low_battery 등 복귀 사유 유지
+            self._emit(Navigate(self.cfg.home))
+        else:
+            self._investigate_cause = None
+            self._go(State.NAVIGATING, f'resume:{self.current.name}')
+        self._paused_from = None
+        return True, '순찰 재개'
 
     # ------------------------------------------------------------------ 입력
     def on_nav_result(self, success: bool, now: float) -> None:
@@ -167,7 +191,8 @@ class PatrolStateMachine:
 
     def tick(self, now: float) -> None:
         self._now = max(self._now, now)
-        if self.battery_low and self.state not in (State.IDLE, State.RETURNING):
+        # PAUSED 중에는 사람이 조작 중이므로 자동 복귀하지 않음 (재개 후 다음 tick 에 판단)
+        if self.battery_low and self.state not in (State.IDLE, State.RETURNING, State.PAUSED):
             self.return_home('low_battery')
             return
         if self.state == State.DWELLING and now >= self._dwell_until:

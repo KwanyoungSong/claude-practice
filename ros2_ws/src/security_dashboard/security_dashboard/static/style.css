@@ -22,6 +22,9 @@ body { display: flex; flex-direction: column; padding: env(safe-area-inset-top) 
 .state-NAVIGATING, .state-DWELLING { color: var(--green); border-color: var(--green); }
 .state-INVESTIGATING { color: #fff; background: var(--red); border-color: var(--red); animation: blink 1s infinite; }
 .state-RETURNING { color: var(--yellow); border-color: var(--yellow); }
+.state-PAUSED { color: #111; background: var(--yellow); border-color: var(--yellow); }
+.pill.warn { color: #111; background: var(--yellow); border-color: var(--yellow); }
+.pill.hot { color: #fff; background: var(--red); border-color: var(--red); }
 
 /* 레이아웃: iPad 가로 */
 .grid { flex: 1; min-height: 0; display: grid; gap: 10px; padding: 10px;
@@ -60,6 +63,8 @@ body { display: flex; flex-direction: column; padding: env(safe-area-inset-top) 
 .btn.danger { background: var(--red); border-color: var(--red); }
 .btn.warn { background: var(--yellow); border-color: var(--yellow); color: #111; }
 .btn.ghost { background: transparent; }
+.btn.estop { background: transparent; border: 2px solid var(--red); color: var(--red); }
+.btn.estop.active { background: var(--red); color: #fff; animation: blink 1s infinite; }
 .btn.small { flex: 0 0 auto; padding: 5px 10px; font-size: 13px; }
 .btn.big { padding: 16px; font-size: 18px; }
 

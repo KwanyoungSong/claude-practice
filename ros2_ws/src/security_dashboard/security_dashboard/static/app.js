@@ -3,7 +3,7 @@
 
 const $ = (id) => document.getElementById(id);
 const S = {
-  patrol: null, vision: null, pose: null, path: [], waypoints: [], mapMeta: null,
+  patrol: null, vision: null, system: null, guard: null, pose: null, path: [], waypoints: [], mapMeta: null,
   incidents: new Map(), summary: null, frameAge: null, alarmIncident: null,
 };
 const LABEL_KO = { UNKNOWN: '미등록자', NO_FACE: '얼굴 미확인', REGISTERED: '등록자' };
@@ -11,6 +11,7 @@ const REASON_KO = {
   ready: '대기', stopped: '정지됨', patrol_started: '순찰 시작', round_complete: '순찰 완료',
   low_battery: '배터리 부족 복귀', return_home: '복귀', return_failed: '복귀 실패',
   all_waypoints_failed: '모든 지점 실패 (위치 확인 필요)', nav2_unavailable: 'Nav2 꺼짐',
+  paused: '일시정지',
 };
 
 // ------------------------------------------------------------------ 유틸
@@ -82,7 +83,7 @@ function renderPatrol() {
   const p = S.patrol;
   const badge = $('stateBadge');
   if (!p) { badge.textContent = '순찰 노드 없음'; badge.className = 'pill off'; return; }
-  const ko = { IDLE: '대기', NAVIGATING: '이동 중', DWELLING: '감시 중', INVESTIGATING: '⚠ 관찰 중', RETURNING: '복귀 중' };
+  const ko = { IDLE: '대기', NAVIGATING: '이동 중', DWELLING: '감시 중', INVESTIGATING: '⚠ 관찰 중', RETURNING: '복귀 중', PAUSED: '⏸ 일시정지' };
   badge.textContent = ko[p.state] || p.state;
   badge.className = `pill state-${p.state}`;
   $('stReason').textContent = reasonKo(p.reason);
@@ -92,10 +93,13 @@ function renderPatrol() {
   const b = $('battery');
   b.textContent = p.voltage != null ? `🔋 ${p.voltage.toFixed(1)}V` : '🔋 –';
   b.classList.toggle('low', !!p.battery_low);
+  const pb = $('pauseBtn');
+  pb.dataset.patrol = p.state === 'PAUSED' ? 'resume' : 'pause';
+  pb.textContent = p.state === 'PAUSED' ? '▶ 재개' : '⏸ 일시정지';
   document.querySelectorAll('[data-patrol]').forEach((el) => {
     const a = el.dataset.patrol;
     el.disabled = (a === 'start' && p.state !== 'IDLE') || (a === 'stop' && p.state === 'IDLE') ||
-      (a === 'return_home' && p.state === 'RETURNING');
+      (a === 'return_home' && p.state === 'RETURNING') || (a === 'pause' && p.state === 'IDLE');
   });
   drawMap();
 }
@@ -107,6 +111,26 @@ function renderVision() {
   info.textContent = v.enabled ? `· ${v.fps}fps · 등록 ${v.registered_users.length}명` : '· 인식 꺼짐';
   btn.dataset.vision = v.enabled ? 'disable' : 'enable';
   btn.textContent = v.enabled ? '👁 인식 끄기' : '👁 인식 켜기';
+}
+
+function renderSystem() {
+  const s = S.system, el = $('sysInfo');
+  if (!s) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const t = s.temp_max != null ? `🌡${Math.round(s.temp_max)}° ` : '';
+  el.textContent = `${t}CPU ${Math.round(s.cpu_pct)}% · MEM ${Math.round(s.mem_pct)}%`;
+  el.title = (s.warnings || []).join(', ') || `디스크 여유 ${s.disk_free_gb}GB`;
+  el.className = `pill ${(s.warnings || []).length ? 'hot' : ''}`;
+}
+
+function renderGuard() {
+  const g = S.guard;
+  $('guardBadge').classList.toggle('hidden', !(g && g.override));
+  const b = $('estopBtn'), on = !!(g && g.estop);
+  b.classList.toggle('active', on);
+  b.textContent = on ? '⛔ 비상정지 해제' : '⛔ 비상정지';
+  b.disabled = !g;
+  b.title = g ? '' : 'cmd_vel_guard 미실행';
 }
 
 function renderSummary() {
@@ -233,6 +257,8 @@ window.addEventListener('resize', drawMap);
 function applyState(st) {
   S.patrol = st.patrol || null;
   S.vision = st.vision || null;
+  S.system = st.system || null;
+  S.guard = st.guard || null;
   S.pose = st.pose || null;
   S.path = st.path || [];
   S.waypoints = st.waypoints || [];
@@ -241,13 +267,19 @@ function applyState(st) {
   S.incidents = new Map((st.incidents || []).map((i) => [i.id, i]));
   $('logoutForm').classList.toggle('hidden', !st.auth);
   if (st.map_meta) loadMap(st.map_meta);
-  renderPatrol(); renderVision(); renderSummary(); renderIncidents(); renderVideoOverlay();
+  renderPatrol(); renderVision(); renderSystem(); renderGuard(); renderSummary(); renderIncidents(); renderVideoOverlay();
 }
 
 const handlers = {
   state: applyState,
   patrol: (d) => { S.patrol = d; renderPatrol(); },
   vision: (d) => { S.vision = d; renderVision(); },
+  system: (d) => { S.system = d; renderSystem(); },
+  guard: (d) => {
+    const was = S.guard && S.guard.override;
+    S.guard = d; renderGuard();
+    if (d.override && !was) toast('📱 앱 조작 감지 — 순찰 일시정지', 'err');
+  },
   pose: (d) => { S.pose = d; drawMap(); },
   path: (d) => { S.path = d; drawMap(); },
   waypoints: (d) => { S.waypoints = d; drawMap(); },
@@ -293,6 +325,11 @@ $('incidents').addEventListener('click', async (e) => {
   if (id) { e.stopPropagation(); await post(`/api/incidents/${id}/ack`); }
 });
 $('ackAll').addEventListener('click', () => post('/api/incidents/ack_all'));
+$('estopBtn').addEventListener('click', () => {
+  const on = S.guard && S.guard.estop;
+  if (!on) post('/api/estop/on');                         // 비상정지는 확인 없이 즉시
+  else if (confirm('비상정지를 해제할까요? (순찰은 재개 버튼으로 다시 시작)')) post('/api/estop/off');
+});
 $('alarmAck').addEventListener('click', async () => {
   if (S.alarmIncident) await post(`/api/incidents/${S.alarmIncident.id}/ack`);
   hideAlarm();
