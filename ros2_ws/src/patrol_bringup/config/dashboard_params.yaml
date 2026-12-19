@@ -1,0 +1,15 @@
+# security_dashboard 노드 파라미터 (iPad 웹 대시보드)
+security_dashboard:
+  ros__parameters:
+    host: 0.0.0.0                  # 같은 Wi-Fi 의 iPad 에서 접속 가능
+    port: 8080                     # http://<jetson-ip>:8080
+    password: ""                   # 여기에 쓰지 말 것 (Git 에 올라감) → ~/.patrol/dashboard_password 파일 사용
+    base_frame: base_footprint     # 로봇 위치 TF (map → base_frame). launch 의 base_frame 인자로 덮어씀
+    pose_hz: 5.0
+    # waypoints_file 은 launch 에서 설정 (지도 위에 순찰 지점 표시)
+    db_path: ~/.patrol/dashboard.sqlite
+    snapshot_dir: ~/.patrol/snapshots   # security_vision 과 같아야 함
+    face_db_dir: ~/.patrol/faces_db
+    incident_window_sec: 120.0     # 같은 종류 감지가 이 시간 안에 이어지면 알람 하나로 묶음
+    event_retention_days: 30.0     # 이벤트 이력 보관 기간
+    max_stream_fps: 10.0           # MJPEG 최대 전송 fps

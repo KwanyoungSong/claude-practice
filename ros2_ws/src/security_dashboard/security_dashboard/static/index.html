@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="순찰 로봇">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon.png">
+  <link rel="stylesheet" href="/static/style.css">
+  <title>순찰 로봇</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🛡️ 순찰 로봇</div>
+    <div id="conn" class="pill off" title="서버 연결">● 연결 중…</div>
+    <div id="stateBadge" class="pill state-IDLE">IDLE</div>
+    <div id="battery" class="pill">🔋 –</div>
+    <div class="spacer"></div>
+    <button id="soundBtn" class="btn small warn">🔔 알람 소리 켜기</button>
+    <div id="clock" class="clock">--:--:--</div>
+    <form id="logoutForm" method="post" action="/logout" class="hidden"><button class="btn small ghost">로그아웃</button></form>
+  </header>
+
+  <main class="grid">
+    <section class="card video-card">
+      <div class="card-title">카메라 <span id="visionInfo" class="muted"></span></div>
+      <div class="video-wrap">
+        <img id="video" alt="카메라 영상">
+        <div id="videoOverlay" class="video-overlay">카메라 영상 없음</div>
+      </div>
+    </section>
+
+    <section class="card map-card">
+      <div class="card-title">지도 <span class="legend"><i class="dot robot"></i>로봇 <i class="dot wp"></i>순찰 지점 <i class="dot alert"></i>알람 위치</span></div>
+      <div class="map-wrap">
+        <canvas id="map"></canvas>
+        <div id="mapOverlay" class="video-overlay">지도 없음 (Nav2 실행 후 표시)</div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card status-card">
+        <div class="card-title">상태</div>
+        <dl class="kv">
+          <dt>순찰</dt><dd id="stReason">–</dd>
+          <dt>지점</dt><dd id="stWaypoint">–</dd>
+          <dt>바퀴</dt><dd id="stRound">–</dd>
+          <dt>최근 감지</dt><dd id="stLastEvent">–</dd>
+          <dt>오늘</dt><dd id="stToday">–</dd>
+        </dl>
+      </div>
+
+      <div class="card controls">
+        <div class="card-title">제어</div>
+        <div class="btn-row">
+          <button class="btn primary" data-patrol="start">▶ 순찰 시작</button>
+          <button class="btn danger" data-patrol="stop">■ 정지</button>
+          <button class="btn" data-patrol="return_home">⌂ 복귀</button>
+        </div>
+        <div class="btn-row">
+          <button id="visionBtn" class="btn ghost" data-vision="disable">👁 인식 끄기</button>
+          <button class="btn ghost" data-vision="reload">↻ 얼굴 DB 다시 읽기</button>
+        </div>
+      </div>
+
+      <div class="card incidents-card">
+        <div class="card-title">알람 <span id="unackedCount" class="badge hidden">0</span>
+          <button id="ackAll" class="btn small ghost right">모두 확인</button></div>
+        <ul id="incidents" class="incidents"><li class="empty">알람 없음</li></ul>
+      </div>
+    </aside>
+  </main>
+
+  <div id="alarm" class="alarm hidden" role="alertdialog">
+    <div class="alarm-box">
+      <div class="alarm-title" id="alarmTitle">⚠️ 미등록자 감지</div>
+      <div class="alarm-meta" id="alarmMeta"></div>
+      <img id="alarmImg" class="alarm-img" alt="스냅샷">
+      <div class="btn-row">
+        <button id="alarmAck" class="btn primary big">확인</button>
+        <button id="alarmClose" class="btn ghost big">닫기 (나중에 확인)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

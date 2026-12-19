@@ -6,6 +6,7 @@
     ros2 launch patrol_bringup patrol.launch.py autostart:=true use_foxglove:=true
     ros2 launch patrol_bringup patrol.launch.py nav:=false    # Nav2 를 따로 띄운 경우
     ros2 launch patrol_bringup patrol.launch.py vision:=true  # 얼굴 인식까지 (Phase 4)
+    (iPad 대시보드는 기본 실행: http://<jetson-ip>:8080, 끄려면 dashboard:=false)
 
 순찰 시작/정지:
     ros2 service call /patrol/start std_srvs/srv/Trigger
@@ -41,7 +42,18 @@ def generate_launch_description():
                               description='Nav2 준비되면 바로 순찰 시작'),
         DeclareLaunchArgument('vision', default_value='false',
                               description='사람 감지 + 얼굴 인식(security_vision)도 실행 (Phase 4 설치 후 true)'),
+        DeclareLaunchArgument('dashboard', default_value='true',
+                              description='iPad 웹 대시보드(security_dashboard) 실행 → http://<jetson-ip>:8080'),
     ]
+
+    dashboard = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(pkg, 'launch', 'dashboard.launch.py')),
+        launch_arguments={
+            'waypoints': LaunchConfiguration('waypoints'),
+            'base_frame': LaunchConfiguration('base_frame'),
+        }.items(),
+        condition=IfCondition(LaunchConfiguration('dashboard')),
+    )
 
     vision = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(pkg, 'launch', 'vision.launch.py')),
@@ -72,4 +84,4 @@ def generate_launch_description():
         ],
     )
 
-    return LaunchDescription(args + [navigation, patrol, vision])
+    return LaunchDescription(args + [navigation, patrol, vision, dashboard])

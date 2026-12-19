@@ -21,3 +21,6 @@ phase0_report_*.txt
 
 # 얼굴 등록용 원본 사진
 faces_raw/
+
+# 대시보드 비밀번호 (보통 ~/.patrol 에 두지만 실수 방지)
+dashboard_password

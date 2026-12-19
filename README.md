@@ -25,7 +25,7 @@ tools/                    지점 기록·Nav2 테스트·얼굴 등록 도구
 - [ ] Phase 2 Nav2 자율주행 (Hybrid-A* + Regulated Pure Pursuit) → `docs/phase2_navigation.md`
 - [ ] Phase 3 웨이포인트 순찰 → `docs/phase3_patrol.md`
 - [ ] Phase 4 사람 감지 + 얼굴 인식 → `docs/phase4_vision.md`
-- [ ] Phase 5 iPad 웹 대시보드
+- [ ] Phase 5 iPad 웹 대시보드 → `docs/phase5_dashboard.md` (데모: `python3 -m security_dashboard.demo`)
 - [ ] Phase 6 통합·자동 시작
 
 ## 빌드 (Jetson)
