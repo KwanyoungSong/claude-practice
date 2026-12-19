@@ -4,6 +4,7 @@ Yahboom ROSMASTER R2 + Jetson Orin Nano Super security patrol robot (ROS 2 Humbl
 
 ## Start here
 - Read `docs/PROGRESS.md` first: current status, assumed values (TODO), next steps.
+- Robot integration starts from `docs/NEXT_SESSION.md` (build → Phase 0 → measurements → map). The user pastes terminal output; apply it to config files and the TODO list.
 - `docs/PLAN.md` holds the approved full plan (Phase 0–6).
 
 ## Working rules

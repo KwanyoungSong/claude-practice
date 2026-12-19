@@ -62,6 +62,7 @@ Phase 0 점검 전이라 아래는 **가정값**이다. 실측·점검 후 고�
 ```
 docs/PLAN.md                     전체 계획 (승인본)
 docs/PROGRESS.md                 이 문서
+docs/NEXT_SESSION.md             로봇 연동 첫날 순서 (빌드 → Phase 0 → 실측 → 지도)
 docs/phase0_checklist.md         Phase 0 점검표
 docs/phase1_mapping.md           Phase 1 지도 작성 가이드
 docs/phase2_navigation.md        Phase 2 Nav2 가이드 + 튜닝 표
@@ -140,7 +141,10 @@ ros2_ws/src/
 - (선택) 대시보드 화면 수정, 확장 기능 (`phase6_integration.md` §8: Telegram 푸시, TTS 경고, 야간, 자동 충전, 일정)
 
 ## 6. 다음 세션 시작 방법
+**로봇 연동 첫날 순서·명령·붙여넣을 것은 [`NEXT_SESSION.md`](NEXT_SESSION.md)** 에 정리돼 있다.
+
 Claude Code 에서 이 저장소를 열고 예를 들어:
+- "NEXT_SESSION.md 보고 로봇 연동 시작할게. 빌드 결과 붙여넣을게" + 출력
 - "PROGRESS.md 보고 health_check 결과 붙여넣을게, 실패 항목 고쳐줘" + 출력
 - "Telegram 알림 추가해줘"
 - "phase0 결과 붙여넣을게, 설정에 반영해줘" + 보고서 내용
