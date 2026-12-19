@@ -1,0 +1,20 @@
+# colcon
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+__pycache__/
+*.pyc
+
+# 모델·엔진 (Jetson에서 생성)
+*.engine
+*.onnx
+*.pt
+
+# 개인정보: 얼굴 데이터·스냅샷·이벤트 DB는 저장소에 올리지 않음
+faces_db/
+snapshots/
+*.sqlite
+*.db
+
+# 점검 결과
+phase0_report_*.txt

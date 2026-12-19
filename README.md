@@ -1,1 +1,34 @@
-# claude-practice
+# ROSMASTER R2 순찰·침입자 경고 로봇
+
+Yahboom ROSMASTER R2 + Jetson Orin Nano Super 8GB (ROS 2 Humble)
+
+라이다 SLAM으로 방 지도를 만들고, 웨이포인트를 순찰하다가 등록되지 않은 사람의 얼굴을 인식하면 iPad 웹 대시보드에 알람을 띄웁니다.
+
+## 구조
+```
+ros2_ws/src/
+  patrol_bringup/      launch, Nav2(Ackermann) 설정, 지도, 웨이포인트
+  patrol_manager/      순찰 상태머신
+  security_vision/     사람 감지 + 얼굴 인식
+  security_dashboard/  iPad용 웹 대시보드
+  security_msgs/       SecurityEvent.msg
+scripts/phase0_check.sh   Jetson 하드웨어·ROS 환경 점검
+docs/phase0_checklist.md  Phase 0 체크리스트
+tools/                    얼굴 등록 도구 (Phase 4)
+```
+
+## 진행 단계
+- [ ] Phase 0 기반 점검 → `docs/phase0_checklist.md`
+- [ ] Phase 1 SLAM 지도 작성 (slam_toolbox)
+- [ ] Phase 2 Nav2 자율주행 (Hybrid-A* + Regulated Pure Pursuit)
+- [ ] Phase 3 웨이포인트 순찰
+- [ ] Phase 4 사람 감지 + 얼굴 인식
+- [ ] Phase 5 iPad 웹 대시보드
+- [ ] Phase 6 통합·자동 시작
+
+## 빌드 (Jetson)
+```bash
+cd ros2_ws
+colcon build --symlink-install
+source install/setup.bash
+```

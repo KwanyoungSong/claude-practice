@@ -1,0 +1,10 @@
+# 순찰 웨이포인트 (map 좌표, 단위 m / rad)
+# Phase 3에서 RViz "Publish Point" 또는 Foxglove 클릭으로 좌표를 수집해 채운다.
+# Ackermann 조향이므로 회전반경 이상 여유가 있는 넓은 지점에 배치할 것.
+patrol:
+  dwell_sec: 5.0          # 각 지점 정지 시간
+  loop: true              # 마지막 지점 후 처음으로 반복
+  waypoints:
+    - {name: start,  x: 0.0, y: 0.0, yaw: 0.0}
+    # - {name: living_room, x: 2.5, y: 1.0, yaw: 1.57}
+    # - {name: door,        x: 4.0, y: -0.5, yaw: 3.14}
