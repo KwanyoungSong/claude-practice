@@ -1,10 +1,14 @@
 # 순찰 웨이포인트 (map 좌표, 단위 m / rad)
-# Phase 3에서 RViz "Publish Point" 또는 Foxglove 클릭으로 좌표를 수집해 채운다.
+# 좌표 수집: 로봇을 지점에 세우고 `python3 tools/record_waypoint.py` (docs/phase3_patrol.md §2)
 # Ackermann 조향이므로 회전반경 이상 여유가 있는 넓은 지점에 배치할 것.
+# yaw 는 그 지점에서 카메라가 바라볼 방향 (0 = 지도 +x, 1.57 = +y)
 patrol:
-  dwell_sec: 5.0          # 각 지점 정지 시간
-  loop: true              # 마지막 지점 후 처음으로 반복
+  dwell_sec: 5.0               # 각 지점 기본 정지 시간 (초). 지점별 dwell_sec 로 덮어쓰기 가능
+  loop: true                   # true: 끝나면 처음부터 반복 / false: 한 바퀴 후 home 복귀
+  max_retries: 2               # 주행 실패 시 같은 지점 재시도 횟수, 초과하면 건너뜀
+  schedule_interval_min: 0     # loop:false 일 때 N분마다 자동 순찰 (0 = 사용 안 함)
+  # home: {name: home, x: 0.0, y: 0.0, yaw: 0.0}   # 생략 시 첫 번째 지점이 home
   waypoints:
     - {name: start,  x: 0.0, y: 0.0, yaw: 0.0}
-    # - {name: living_room, x: 2.5, y: 1.0, yaw: 1.57}
+    # - {name: living_room, x: 2.5, y: 1.0, yaw: 1.57, dwell_sec: 10.0}
     # - {name: door,        x: 4.0, y: -0.5, yaw: 3.14}

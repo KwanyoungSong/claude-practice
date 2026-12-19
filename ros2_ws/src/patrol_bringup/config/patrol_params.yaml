@@ -1,0 +1,12 @@
+# patrol_manager 노드 파라미터 (순찰 지점은 waypoints.yaml)
+patrol_manager:
+  ros__parameters:
+    # waypoints_file 은 patrol.launch.py 의 waypoints 인자로 설정
+    battery_topic: /voltage        # TODO(실측): Yahboom 드라이버의 전압 토픽 (std_msgs/Float32). "" 이면 배터리 감시 끔
+    low_voltage: 10.5              # TODO(실측): 이 전압 미만이 지속되면 home 복귀 (3S 배터리 기준 임시값)
+    low_battery_hold_sec: 15.0     # 주행 중 순간 전압 강하 무시용 지속 시간
+    event_topic: /security/event   # Phase 4 face_recognizer 출력
+    unknown_hold_sec: 30.0         # 미등록자 감지 시 정지·관찰 시간
+    no_face_hold_sec: 10.0         # 사람은 있으나 얼굴 미확인 시 재확인 시간
+    tick_hz: 5.0
+    autostart: false               # true: Nav2 준비되면 바로 순찰 시작

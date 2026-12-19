@@ -11,11 +11,13 @@ setup(
         ('share/' + package_name, ['package.xml']),
     ],
     install_requires=['setuptools'],
+    tests_require=['pytest'],
     zip_safe=True,
-    description='Patrol state machine using nav2_simple_commander',
+    description='Patrol state machine driving Nav2 NavigateToPose',
     license='MIT',
     entry_points={
-        # 노드는 해당 Phase에서 추가: 'node_name = patrol_manager.module:main'
-        'console_scripts': [],
+        'console_scripts': [
+            'patrol_manager = patrol_manager.patrol_node:main',
+        ],
     },
 )

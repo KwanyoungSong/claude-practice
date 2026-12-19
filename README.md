@@ -23,7 +23,7 @@ tools/                    얼굴 등록 도구 (Phase 4)
 - [ ] Phase 0 기반 점검 → `docs/phase0_checklist.md`
 - [ ] Phase 1 SLAM 지도 작성 (slam_toolbox) → `docs/phase1_mapping.md`
 - [ ] Phase 2 Nav2 자율주행 (Hybrid-A* + Regulated Pure Pursuit) → `docs/phase2_navigation.md`
-- [ ] Phase 3 웨이포인트 순찰
+- [ ] Phase 3 웨이포인트 순찰 → `docs/phase3_patrol.md`
 - [ ] Phase 4 사람 감지 + 얼굴 인식
 - [ ] Phase 5 iPad 웹 대시보드
 - [ ] Phase 6 통합·자동 시작

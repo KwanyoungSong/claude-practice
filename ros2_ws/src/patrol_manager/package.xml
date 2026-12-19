@@ -2,15 +2,20 @@
 <package format="3">
   <name>patrol_manager</name>
   <version>0.1.0</version>
-  <description>Patrol state machine using nav2_simple_commander</description>
+  <description>Patrol state machine driving Nav2 NavigateToPose</description>
   <maintainer email="dev@example.com">developer</maintainer>
   <license>MIT</license>
 
   <exec_depend>rclpy</exec_depend>
-  <exec_depend>nav2_simple_commander</exec_depend>
+  <exec_depend>nav2_msgs</exec_depend>
+  <exec_depend>action_msgs</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
   <exec_depend>std_srvs</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
   <exec_depend>security_msgs</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
 
   <export>
     <build_type>ament_python</build_type>
