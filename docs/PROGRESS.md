@@ -1,6 +1,6 @@
 # 진행 현황 / 작업 인계 노트
 
-> 마지막 갱신: 2026-12-19 · 기준 커밋: `c9061d6` (main) + Phase 6 작업 · **Phase 0~6 코드 작성 완료, 로봇 검증 단계**
+> 마지막 갱신: 2026-12-19 · 기준 커밋: `68324bd` (main) · **Phase 0~6 코드 작성 완료, 로봇 검증 단계**
 > 전체 계획: [`docs/PLAN.md`](PLAN.md) · 다음 작업을 시작할 때 이 문서부터 읽는다.
 
 ## 1. 한눈에 보기
@@ -158,4 +158,4 @@ Claude Code 에서 이 저장소를 열고 예를 들어:
 | 2026-12-19 | `de51cec` | patrol_manager 상태머신·노드·테스트, patrol launch, 웨이포인트 기록 도구 |
 | 2026-12-19 | `cc3b81b` | security_vision 판정·얼굴 DB·모델·노드·테스트, vision launch, 얼굴 등록 도구 |
 | 2026-12-19 | `9edc681` | security_dashboard 웹 앱·SSE·MJPEG·알람 묶기·로그인·데모 모드·iPad UI·테스트, dashboard launch |
-| 2026-12-19 | (Phase 6 커밋) | cmd_vel_guard·system_monitor·PAUSED, security_patrol launch, systemd·health check 스크립트, 대시보드 일시정지·비상정지·시스템 표시 |
+| 2026-12-19 | `68324bd` | cmd_vel_guard·system_monitor·PAUSED, security_patrol launch, systemd·health check 스크립트, 대시보드 일시정지·비상정지·시스템 표시 |
