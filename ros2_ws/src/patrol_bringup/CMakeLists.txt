@@ -3,7 +3,7 @@ project(patrol_bringup)
 
 find_package(ament_cmake REQUIRED)
 
-install(DIRECTORY launch config maps
+install(DIRECTORY launch config maps behavior_trees
   DESTINATION share/${PROJECT_NAME}
 )
 
