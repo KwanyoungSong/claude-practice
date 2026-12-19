@@ -1,6 +1,6 @@
 # 진행 현황 / 작업 인계 노트
 
-> 마지막 갱신: 2026-12-19 · 기준 커밋: `76b497c` (main) + Phase 4 작업
+> 마지막 갱신: 2026-12-19 · 기준 커밋: `cc3b81b` (main)
 > 전체 계획: [`docs/PLAN.md`](PLAN.md) · 다음 작업을 시작할 때 이 문서부터 읽는다.
 
 ## 1. 한눈에 보기
@@ -124,4 +124,4 @@ Claude Code 에서 이 저장소를 열고 예를 들어:
 | 2026-12-19 | `f4e563b` | Phase 2 Nav2 (Ackermann) 설정, 행동 트리, navigation launch, 목표 테스트 도구 |
 | 2026-12-19 | `f2f7697` | 인계 문서 (PROGRESS.md, PLAN.md, CLAUDE.md) |
 | 2026-12-19 | `de51cec` | patrol_manager 상태머신·노드·테스트, patrol launch, 웨이포인트 기록 도구 |
-| 2026-12-19 | (Phase 4 커밋) | security_vision 판정·얼굴 DB·모델·노드·테스트, vision launch, 얼굴 등록 도구 |
+| 2026-12-19 | `cc3b81b` | security_vision 판정·얼굴 DB·모델·노드·테스트, vision launch, 얼굴 등록 도구 |
