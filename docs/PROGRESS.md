@@ -1,6 +1,6 @@
 # 진행 현황 / 작업 인계 노트
 
-> 마지막 갱신: 2026-12-20 · 기준 커밋: `be8582c` (main) · **Jetson 빌드 성공, Phase 0 점검 완료 → 다음은 Phase 1 지도 작성**
+> 마지막 갱신: 2026-12-20 · 기준 커밋: `5d82dc4` (main) · **Jetson 빌드 성공, Phase 0 점검 완료 → 다음은 Phase 1 지도 작성**
 > 전체 계획: [`docs/PLAN.md`](PLAN.md) · 다음 작업을 시작할 때 이 문서부터 읽는다.
 
 ## 1. 한눈에 보기
@@ -45,7 +45,7 @@ Phase 0 점검 전이라 아래는 **가정값**이다. 실측·점검 후 고�
 | 얼굴 판정 임계값 | 등록 ≥ 0.45, 미등록 < 0.30 | `vision_params.yaml` → `match_threshold`/`unknown_threshold` (`phase4_vision.md` §5) |
 | Jetson Python 환경 | torch·ultralytics·onnxruntime-gpu·insightface 미설치, numpy<2 필요 | `phase4_vision.md` §2 |
 | 배터리 전압 토픽 | ✅ `/voltage` (std_msgs/Float32, 10 Hz) 확인 | `patrol_params.yaml` → `battery_topic` |
-| 저전압 기준 | 10.5 V (3S 가정). 2026-12-20 점검 때 **10.4 V** (충전 필요) → 완충 전압·Yahboom 경고 전압 실측 후 결정 | `patrol_params.yaml` → `low_voltage` |
+| 저전압 기준 | 10.5 V (3S 가정). 2026-12-20 점검 때 **10.4 V**, 약 10분 뒤 **10.1 V** (충전 필요) → 완충 전압·Yahboom 경고 전압 실측 후 결정 | `patrol_params.yaml` → `low_voltage` |
 | 순찰 지점 | `start` 1개뿐 | `tools/record_waypoint.py --append` 로 수집 |
 | 최소 회전반경 | 0.45 m | `nav2_params.yaml` → `minimum_turning_radius` |
 | 차체 외곽 | 0.34 × 0.24 m (중심 원점) | `nav2_params.yaml` → 두 costmap `footprint` |
@@ -66,7 +66,9 @@ Phase 0 점검 전이라 아래는 **가정값**이다. 실측·점검 후 고�
 | USB 시리얼 | 라이다 CP2102(`10c4:ea60`) → `ttyUSB0` = `/dev/rplidar`, 보드 CH340(`1a86:7523`) → `ttyUSB1` = `/dev/myserial` |
 | udev 수정 | `/etc/udev/rules.d/myserial.rules` 가 라이다에도 `myserial` 을 붙여 드라이버가 라이다 포트를 열었음 (전압·IMU 0, `/scan` 없음). `myserial.rules.bak` 으로 이름 변경 → 해결. 보드 규칙 `serial.rules` 는 유지 |
 | `rosmaster_main.py` | Yahboom 앱용 프로그램이 부팅 시 자동 실행되어 보드 포트를 씀 → ROS 사용 전 `pkill -f rosmaster_main.py` (자동 시작 비활성화는 Phase 6 에서 결정) |
-| 미설치 | `ros-humble-foxglove-bridge` (`mapping.launch.py use_foxglove:=true` 에 필요), `twist_mux`(사용 안 함) |
+| ROS apt 키 | `packages.ros.org` 서명 키 만료(EXPKEYSIG F42ED6FBAB17C654)로 apt 설치 불가였음 → rosdistro `ros.key`(같은 키 ID, 2030년까지)로 `/usr/share/keyrings/ros-archive-keyring.gpg` 교체 (기존 키는 `.bak-20261220`) |
+| Foxglove | ✅ `ros-humble-foxglove-bridge` 3.6.3 설치. `foxglove_bridge_launch.xml`(포트 8765) 그대로라 `mapping.launch.py` 수정 불필요. Mac 연결: `ws://192.168.50.148:8765` |
+| 미설치 | `twist_mux`(사용 안 함) |
 | 점검 보고서 | `phase0_report_20261220_1522.txt` (저장소 루트, 커밋 대상 아님) |
 
 ## 4. 파일 지도
@@ -136,7 +138,7 @@ ros2_ws/src/
    git clone https://github.com/KwanyoungSong/claude-practice.git   # 이미 있으면 git pull
    cd claude-practice/ros2_ws && colcon build --symlink-install && source install/setup.bash
    ```
-2. ~~Yahboom bringup 실행 후 `bash scripts/phase0_check.sh`~~ ✅ 2026-12-20 (남은 것: 배터리 충전, `foxglove_bridge` 설치, `teleop_twist_keyboard` 주행 확인)
+2. ~~Yahboom bringup 실행 후 `bash scripts/phase0_check.sh`~~ ✅ 2026-12-20 (남은 것: 배터리 충전, `teleop_twist_keyboard` 주행 확인. `foxglove_bridge` 설치 ✅)
 3. 차체 실측: 최소 회전반경, 외곽 크기, `base_footprint` 원점 위치 (`docs/phase2_navigation.md` §1)
 4. 지도 작성: `ros2 launch patrol_bringup mapping.launch.py` → `bash scripts/save_map.sh home`
 5. Nav2 테스트: `navigation.launch.py` → `tools/record_waypoint.py --append` 로 지점 3~5개 → `tools/nav_goal_test.py`
@@ -175,4 +177,5 @@ Claude Code 에서 이 저장소를 열고 예를 들어:
 | 2026-12-19 | `9edc681` | security_dashboard 웹 앱·SSE·MJPEG·알람 묶기·로그인·데모 모드·iPad UI·테스트, dashboard launch |
 | 2026-12-19 | `68324bd` | cmd_vel_guard·system_monitor·PAUSED, security_patrol launch, systemd·health check 스크립트, 대시보드 일시정지·비상정지·시스템 표시 |
 | 2026-12-19 | `be8582c` | 로봇 연동 첫날 가이드 (NEXT_SESSION.md) |
-| 2026-12-20 | (이 커밋) | Jetson 빌드 성공, udev 규칙 수정(myserial 중복), Phase 0 점검 결과 반영 |
+| 2026-12-20 | `5d82dc4` | Jetson 빌드 성공, udev 규칙 수정(myserial 중복), Phase 0 점검 결과 반영 |
+| 2026-12-20 | (이 커밋) | ROS apt 키 교체, foxglove_bridge 3.6.3 설치, 배터리 10.1 V 기록 |
