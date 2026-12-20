@@ -1,12 +1,12 @@
 # 진행 현황 / 작업 인계 노트
 
-> 마지막 갱신: 2026-12-19 · 기준 커밋: `68324bd` (main) · **Phase 0~6 코드 작성 완료, 로봇 검증 단계**
+> 마지막 갱신: 2026-12-20 · 기준 커밋: `be8582c` (main) · **Jetson 빌드 성공, Phase 0 점검 완료 → 다음은 Phase 1 지도 작성**
 > 전체 계획: [`docs/PLAN.md`](PLAN.md) · 다음 작업을 시작할 때 이 문서부터 읽는다.
 
 ## 1. 한눈에 보기
 | Phase | 내용 | 코드/설정 | 로봇 실행 검증 | 가이드 |
 |---|---|---|---|---|
-| 0 | 기반 점검 | ✅ 작성 | ⬜ 미실행 | [phase0_checklist.md](phase0_checklist.md) |
+| 0 | 기반 점검 | ✅ 작성 | ✅ 2026-12-20 점검 완료 (udev 수정 후 센서 정상, 키보드 주행·실측은 남음) | [phase0_checklist.md](phase0_checklist.md) |
 | 1 | SLAM 지도 작성 | ✅ 작성 | ⬜ 미실행 (지도 없음) | [phase1_mapping.md](phase1_mapping.md) |
 | 2 | Nav2 자율주행 | ✅ 작성 (실측값 임시) | ⬜ 미실행 | [phase2_navigation.md](phase2_navigation.md) |
 | 3 | 웨이포인트 순찰 | ✅ 작성 (상태머신 테스트 통과, Phase 6 에서 PAUSED 추가) | ⬜ 미실행 | [phase3_patrol.md](phase3_patrol.md) |
@@ -14,7 +14,7 @@
 | 5 | iPad 웹 대시보드 | ✅ 작성 (테스트 21개 통과, **데모 모드로 브라우저 동작 확인**) | ⬜ 미실행 (로봇 연동) | [phase5_dashboard.md](phase5_dashboard.md) |
 | 6 | 통합·자동 시작 | ✅ 작성 (cmd_vel_guard·system_monitor 테스트 통과, 데모로 일시정지·비상정지 화면 확인) | ⬜ 미실행 | [phase6_integration.md](phase6_integration.md) |
 
-**중요:** 지금까지 작성한 파일은 개발 PC(Mac, ROS 없음)에서 문법 검사만 통과했다 (Phase 3 상태머신, Phase 4 판정·얼굴 DB, Phase 5 웹 앱은 pytest 로 로직까지 검증. Phase 5 화면은 데모 모드 + 헤드리스 Chrome 으로 실제 렌더링·SSE·MJPEG·알람 팝업 확인). Jetson 에서 `colcon build` 와 실제 실행은 아직 한 번도 하지 않았다. Mac 테스트 합계: patrol_manager 35 · security_vision 22 · security_dashboard 21 = **78개 통과**.
+**중요:** 지금까지 작성한 파일은 개발 PC(Mac, ROS 없음)에서 문법 검사만 통과했다 (Phase 3 상태머신, Phase 4 판정·얼굴 DB, Phase 5 웹 앱은 pytest 로 로직까지 검증. Phase 5 화면은 데모 모드 + 헤드리스 Chrome 으로 실제 렌더링·SSE·MJPEG·알람 팝업 확인). 2026-12-20 Jetson 에서 `colcon build --symlink-install` 성공 (`Summary: 5 packages finished`), Phase 0 점검 완료. 나머지 Phase 의 실제 실행은 아직이다. Mac 테스트 합계: patrol_manager 35 · security_vision 22 · security_dashboard 21 = **78개 통과**.
 
 ## 2. 확정된 결정사항
 | 항목 | 결정 | 영향 |
@@ -39,24 +39,35 @@ Phase 0 점검 전이라 아래는 **가정값**이다. 실측·점검 후 고�
 
 | 항목 | 현재 가정 | 바꿀 곳 |
 |---|---|---|
-| 라이다 토픽 | `/scan` | launch 인자 `scan_topic`, `nav2_params.yaml` 의 costmap `scan.topic` |
-| 로봇 기준 프레임 | `base_footprint` | launch 인자 `base_frame` (Nav2 는 일괄 치환됨) |
-| 카메라 토픽 | `/camera/color/image_raw` | `vision_params.yaml` → `image_topic` |
+| 라이다 토픽 | ✅ `/scan` 확인 (RPLIDAR A1, 약 7.4 Hz, range_max 12 m) | launch 인자 `scan_topic`, `nav2_params.yaml` 의 costmap `scan.topic` |
+| 로봇 기준 프레임 | ✅ `base_footprint` 확인 (TF: `odom → base_footprint → base_link → laser`, base_link 는 z 0.021 m 위) | launch 인자 `base_frame` (Nav2 는 일괄 치환됨) |
+| 카메라 토픽 | `/camera/color/image_raw` (미확인: Phase 0 에서 카메라 미실행, `.bashrc` 의 `CAMERA_TYPE=astraplus`) | `vision_params.yaml` → `image_topic` |
 | 얼굴 판정 임계값 | 등록 ≥ 0.45, 미등록 < 0.30 | `vision_params.yaml` → `match_threshold`/`unknown_threshold` (`phase4_vision.md` §5) |
 | Jetson Python 환경 | torch·ultralytics·onnxruntime-gpu·insightface 미설치, numpy<2 필요 | `phase4_vision.md` §2 |
-| 배터리 전압 토픽 | `/voltage` (std_msgs/Float32) | `patrol_params.yaml` → `battery_topic` |
-| 저전압 기준 | 10.5 V (3S 가정) | `patrol_params.yaml` → `low_voltage` |
+| 배터리 전압 토픽 | ✅ `/voltage` (std_msgs/Float32, 10 Hz) 확인 | `patrol_params.yaml` → `battery_topic` |
+| 저전압 기준 | 10.5 V (3S 가정). 2026-12-20 점검 때 **10.4 V** (충전 필요) → 완충 전압·Yahboom 경고 전압 실측 후 결정 | `patrol_params.yaml` → `low_voltage` |
 | 순찰 지점 | `start` 1개뿐 | `tools/record_waypoint.py --append` 로 수집 |
 | 최소 회전반경 | 0.45 m | `nav2_params.yaml` → `minimum_turning_radius` |
 | 차체 외곽 | 0.34 × 0.24 m (중심 원점) | `nav2_params.yaml` → 두 costmap `footprint` |
 | 안전 최대 속도 | 0.30 m/s (추종 0.25) | `velocity_smoother.max_velocity`, `desired_linear_vel` |
-| Yahboom 도커 사용 여부 | 미확인 | Phase 0 → 도커면 `patrol.env` 의 `DOCKER_CONTAINER` |
-| Yahboom 드라이버·카메라 launch 이름 | 미확인 | `patrol.env` 의 `ROBOT_LAUNCH`/`CAMERA_LAUNCH` (`패키지/파일`) |
-| 드라이버 cmd_vel 토픽 | `/cmd_vel` | `system_params.yaml` → `cmd_vel_guard.out_topic` |
+| Yahboom 도커 사용 여부 | ✅ 도커 아님: 호스트 `~/yahboomcar_ros2_ws` (`.bashrc` 에서 source, `ROS_DOMAIN_ID=28`, `ROBOT_TYPE=r2`, `RPLIDAR_TYPE=a1`) | `patrol.env` 의 `DOCKER_CONTAINER` 는 비워 둠 |
+| Yahboom 드라이버·카메라 launch 이름 | 드라이버+라이다: ✅ `yahboomcar_nav/laser_bringup_launch.py` (R2 bringup + sllidar + base_link→laser TF). 카메라: 미확인 | `patrol.env` 의 `ROBOT_LAUNCH`/`CAMERA_LAUNCH` (`패키지/파일`) |
+| 드라이버 cmd_vel 토픽 | `/cmd_vel` (geometry_msgs/Twist, 드라이버 구독 확인. 드라이버가 구독하는 것인지는 health_check 로 재확인) | `system_params.yaml` → `cmd_vel_guard.out_topic` |
 | 앱이 평소 0 을 계속 보내는지 | 미확인 (기본: 0 무시) | `system_params.yaml` → `ignore_zero_foreign` (`phase6_integration.md` §2) |
 | Nav2 출력 리맵 동작 | 미확인 | `scripts/health_check.sh` [4] |
 | iPad 접속 | 같은 Wi-Fi `http://<jetson-ip>:8080`, 외부는 Tailscale | `phase5_dashboard.md` §4·§6 |
 | GitHub 저장소 공개 여부 | 미확인 | 공개면 `maps/` 를 `.gitignore` 에 추가 (집 구조 정보) |
+
+### 3-1. Jetson 환경 메모 (2026-12-20 확인)
+| 항목 | 내용 |
+|---|---|
+| 저장소 위치 | `/home/jetson/Rosmaster/claude-practice` (NEXT_SESSION.md 의 `~/claude-practice` 와 다름) |
+| JetPack / OS | R36.4.3 (JetPack 6.2) / Ubuntu 22.04.5, 전원 모드 MAXN_SUPER |
+| USB 시리얼 | 라이다 CP2102(`10c4:ea60`) → `ttyUSB0` = `/dev/rplidar`, 보드 CH340(`1a86:7523`) → `ttyUSB1` = `/dev/myserial` |
+| udev 수정 | `/etc/udev/rules.d/myserial.rules` 가 라이다에도 `myserial` 을 붙여 드라이버가 라이다 포트를 열었음 (전압·IMU 0, `/scan` 없음). `myserial.rules.bak` 으로 이름 변경 → 해결. 보드 규칙 `serial.rules` 는 유지 |
+| `rosmaster_main.py` | Yahboom 앱용 프로그램이 부팅 시 자동 실행되어 보드 포트를 씀 → ROS 사용 전 `pkill -f rosmaster_main.py` (자동 시작 비활성화는 Phase 6 에서 결정) |
+| 미설치 | `ros-humble-foxglove-bridge` (`mapping.launch.py use_foxglove:=true` 에 필요), `twist_mux`(사용 안 함) |
+| 점검 보고서 | `phase0_report_20261220_1522.txt` (저장소 루트, 커밋 대상 아님) |
 
 ## 4. 파일 지도
 ```
@@ -120,12 +131,12 @@ ros2_ws/src/
 
 ## 5. 다음 작업 (순서대로)
 ### 사용자가 로봇에서 할 일
-1. Jetson 에서 저장소 받기 및 빌드
+1. ~~Jetson 에서 저장소 받기 및 빌드~~ ✅ 2026-12-20
    ```bash
    git clone https://github.com/KwanyoungSong/claude-practice.git   # 이미 있으면 git pull
    cd claude-practice/ros2_ws && colcon build --symlink-install && source install/setup.bash
    ```
-2. Yahboom bringup 실행 후 `bash scripts/phase0_check.sh` → `phase0_report_*.txt` 확보
+2. ~~Yahboom bringup 실행 후 `bash scripts/phase0_check.sh`~~ ✅ 2026-12-20 (남은 것: 배터리 충전, `foxglove_bridge` 설치, `teleop_twist_keyboard` 주행 확인)
 3. 차체 실측: 최소 회전반경, 외곽 크기, `base_footprint` 원점 위치 (`docs/phase2_navigation.md` §1)
 4. 지도 작성: `ros2 launch patrol_bringup mapping.launch.py` → `bash scripts/save_map.sh home`
 5. Nav2 테스트: `navigation.launch.py` → `tools/record_waypoint.py --append` 로 지점 3~5개 → `tools/nav_goal_test.py`
@@ -163,3 +174,5 @@ Claude Code 에서 이 저장소를 열고 예를 들어:
 | 2026-12-19 | `cc3b81b` | security_vision 판정·얼굴 DB·모델·노드·테스트, vision launch, 얼굴 등록 도구 |
 | 2026-12-19 | `9edc681` | security_dashboard 웹 앱·SSE·MJPEG·알람 묶기·로그인·데모 모드·iPad UI·테스트, dashboard launch |
 | 2026-12-19 | `68324bd` | cmd_vel_guard·system_monitor·PAUSED, security_patrol launch, systemd·health check 스크립트, 대시보드 일시정지·비상정지·시스템 표시 |
+| 2026-12-19 | `be8582c` | 로봇 연동 첫날 가이드 (NEXT_SESSION.md) |
+| 2026-12-20 | (이 커밋) | Jetson 빌드 성공, udev 규칙 수정(myserial 중복), Phase 0 점검 결과 반영 |
